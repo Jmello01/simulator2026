@@ -2,10 +2,6 @@ const { useState, useEffect, useRef } = React;
 
 const GIT_USER = "jmello01";
 
-// ==========================================
-// DATA
-// ==========================================
-
 const ALL_TEAMS_48 = [
   { id: "CAN", name: "Canadá", flag: "🇨🇦" },
   { id: "USA", name: "Estados Unidos", flag: "🇺🇸" },
@@ -80,10 +76,6 @@ function getRandomStadium() {
   return STADIUMS[Math.floor(Math.random() * STADIUMS.length)];
 }
 
-// ==========================================
-// PURE LOGIC
-// ==========================================
-
 async function fetchTeams() {
   try {
     const response = await fetch(
@@ -91,21 +83,21 @@ async function fetchTeams() {
       { headers: { "git-user": GIT_USER } }
     );
     if (!response.ok) throw new Error(`API Error: ${response.status}`);
-    
+
     const apiTeams = await response.json();
     const mappedApiTeams = apiTeams.map(t => ({
-      id: t.token,      
-      name: t.nome,     
-      flag: "🏳️", // API don't provide flags
+      id: t.token,
+      name: t.nome,
+      flag: "🏳️",
     }));
 
-    // Hybrid Logic: Use API teams + Fill rest from our hardcoded list to reach 48
+
     const existingNames = new Set(mappedApiTeams.map(t => t.name.toLowerCase()));
     const extraTeams = ALL_TEAMS_48.filter(t => !existingNames.has(t.name.toLowerCase()));
-    
-    // Combine and slice to exactly 48
+
+
     const finalTeams = [...mappedApiTeams, ...extraTeams].slice(0, 48);
-    
+
     console.log(`Loaded ${finalTeams.length} teams (API: ${mappedApiTeams.length}, Extra: ${finalTeams.length - mappedApiTeams.length})`);
     return finalTeams;
   } catch (error) {
@@ -254,29 +246,29 @@ function buildBracket32(standings) {
 }
 
 function playKnockoutStage(standings) {
-  // Round of 32 (32 teams -> 16 matches)
+  // Oitavas de final (32 equipes -> 16 partidas)
   const bracket32 = buildBracket32(standings);
   const roundOf32 = bracket32.map(m => simulateKnockoutMatch(m.teamA, m.teamB));
 
-  // Round of 16 (16 teams -> 8 matches)
+  // Quartas de final (16 equipes -> 8 partidas)
   const roundOf16 = [];
   for (let i = 0; i < roundOf32.length; i += 2) {
     roundOf16.push(simulateKnockoutMatch(roundOf32[i].winner, roundOf32[i + 1].winner));
   }
 
-  // Quarters (8 teams -> 4 matches)
+  // Quartas de final (8 equipes -> 4 partidas)
   const quarters = [];
   for (let i = 0; i < roundOf16.length; i += 2) {
     quarters.push(simulateKnockoutMatch(roundOf16[i].winner, roundOf16[i + 1].winner));
   }
 
-  // Semis (4 teams -> 2 matches)
+  // Semifinais (4 equipes -> 2 partidas)
   const semis = [];
   for (let i = 0; i < quarters.length; i += 2) {
     semis.push(simulateKnockoutMatch(quarters[i].winner, quarters[i + 1].winner));
   }
 
-  // Final (2 teams -> 1 match)
+  // Final (2 equipes -> 1 partida)
   const finalMatch = simulateKnockoutMatch(semis[0].winner, semis[1].winner);
 
   return { roundOf32, roundOf16, quarters, semis, finalMatch };
@@ -284,8 +276,8 @@ function playKnockoutStage(standings) {
 
 async function postFinalResult(finalMatch) {
   const body = {
-    equipeA: finalMatch.teamA.id,       // token do time A
-    equipeB: finalMatch.teamB.id,       // token do time B
+    equipeA: finalMatch.teamA.id,
+    equipeB: finalMatch.teamB.id,
     golsEquipeA: finalMatch.goalsA,
     golsEquipeB: finalMatch.goalsB,
     golsPenaltyTimeA: finalMatch.penaltyA,
@@ -308,16 +300,13 @@ async function postFinalResult(finalMatch) {
 
   console.log("Status POST:", response.status);
 
-  // API retorna texto puro, não JSON — por isso usamos .text()
+
   const text = await response.text();
   console.log("Resposta POST:", text);
 
   return { success: response.ok, message: text };
 }
 
-// ==========================================
-// REACT COMPONENTS (Abstraindo a UI)
-// ==========================================
 
 const GroupStandings = ({ groupName, standings }) => (
   <div className="group">
@@ -345,12 +334,10 @@ const GroupStandings = ({ groupName, standings }) => (
   </div>
 );
 
-// ── 2D SYMMETRIC TREE BRACKET COMPONENT ──
-// ── 2D SYMMETRIC TREE BRACKET COMPONENT ──
 const KnockoutPhase = ({ knockout }) => {
   if (!knockout) return null;
 
-  // Split wings based on our match sequence order
+
   const left32 = knockout.roundOf32.slice(0, 8);
   const left16 = knockout.roundOf16.slice(0, 4);
   const left8 = knockout.quarters.slice(0, 2);
@@ -435,9 +422,6 @@ const KnockoutPhase = ({ knockout }) => {
   );
 };
 
-// ==========================================
-// INTERACTIVE HERO COMPONENT
-// ==========================================
 const InteractiveHero = ({ onStart }) => {
   const [timeLeft, setTimeLeft] = useState({});
   const [isMuted, setIsMuted] = useState(true);
@@ -480,9 +464,9 @@ const InteractiveHero = ({ onStart }) => {
   const handleMouseMove = (e) => {
     const x = (window.innerWidth / 2 - e.pageX) / 25;
     const y = (window.innerHeight / 2 - e.pageY) / 25;
-    
+
     if (trophyRef.current) {
-        trophyRef.current.style.transform = `rotateY(${-x}deg) rotateX(${y}deg) translateZ(30px)`;
+      trophyRef.current.style.transform = `rotateY(${-x}deg) rotateX(${y}deg) translateZ(30px)`;
     }
 
     if (btnRef.current) {
@@ -490,7 +474,7 @@ const InteractiveHero = ({ onStart }) => {
       const btnX = btnRect.left + btnRect.width / 2;
       const btnY = btnRect.top + btnRect.height / 2;
       const dist = Math.hypot(e.pageX - btnX, e.pageY - btnY);
-      
+
       if (dist < 150) {
         const moveX = (e.pageX - btnX) * 0.3;
         const moveY = (e.pageY - btnY) * 0.3;
@@ -521,7 +505,7 @@ const InteractiveHero = ({ onStart }) => {
       </button>
 
       <div className="particles">
-        {Array.from({length: 15}).map((_, i) => <div key={i} className={`particle p${i}`}></div>)}
+        {Array.from({ length: 15 }).map((_, i) => <div key={i} className={`particle p${i}`}></div>)}
       </div>
 
       <div className="hero-overlay">
@@ -530,7 +514,7 @@ const InteractiveHero = ({ onStart }) => {
             <div className="hero-left">
               <h1>Simulator <span>2026</span></h1>
               <p className="hero-subtitle">Vivencie a emoção da maior Copa do Mundo da história.</p>
-              
+
               <div className="countdown-box">
                 <div className="time-block"><span>{timeLeft.days || '00'}</span><small>Dias</small></div>
                 <div className="time-block"><span>{timeLeft.hours || '00'}</span><small>Horas</small></div>
@@ -544,7 +528,7 @@ const InteractiveHero = ({ onStart }) => {
                 </button>
               </div>
             </div>
-            
+
             <div className="hero-right">
               <div ref={trophyRef} className="interactive-trophy-wrapper">
                 <img src="assets/images/trophy.png" alt="World Cup Trophy" className="interactive-trophy spinning-trophy" />
@@ -569,7 +553,7 @@ const InteractiveHero = ({ onStart }) => {
   );
 };
 
-// Main App Component Orquestrador
+
 const App = () => {
   const [simulationState, setSimulationState] = useState(null);
 
