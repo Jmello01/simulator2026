@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Copa do Mundo 2026</title>
+  <link rel="stylesheet" href="src/style.css">
+  
+  <!-- React e ReactDOM via CDN permitindo arquitetura robusta sem empacotadores (bundlers) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel via CDN para compilar JSX direto no navegador -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  
+  <!-- Contêiner raiz onde o React injetará os componentes -->
+  <div id="root"></div>
+
+  <!-- Nosso script em React, perceba o type="text/babel" -->
+  <script type="text/babel" src="src/app.js"></script>
+</body>
+</html>

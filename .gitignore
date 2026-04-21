@@ -1,0 +1,15 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# VS Code
+.vscode/
+
+# Local scripts & scratch files
+fix.py
+*.md
+!README.md
+
+# Media that shouldn't be versioned if large (optional, but keep relevant ones)
+# assets/video/hero-bg.mp4
