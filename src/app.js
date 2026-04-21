@@ -76,6 +76,11 @@ function getRandomStadium() {
   return STADIUMS[Math.floor(Math.random() * STADIUMS.length)];
 }
 
+function getFlagByName(nome) {
+  const found = ALL_TEAMS_48.find(t => t.name.toLowerCase() === nome.toLowerCase());
+  return found ? found.flag : "🏳️";
+}
+
 async function fetchTeams() {
   try {
     const response = await fetch(
@@ -85,24 +90,17 @@ async function fetchTeams() {
     if (!response.ok) throw new Error(`API Error: ${response.status}`);
 
     const apiTeams = await response.json();
-    const mappedApiTeams = apiTeams.map(t => ({
+    const teams = apiTeams.map(t => ({
       id: t.token,
       name: t.nome,
-      flag: "🏳️",
+      flag: getFlagByName(t.nome),
     }));
 
-
-    const existingNames = new Set(mappedApiTeams.map(t => t.name.toLowerCase()));
-    const extraTeams = ALL_TEAMS_48.filter(t => !existingNames.has(t.name.toLowerCase()));
-
-
-    const finalTeams = [...mappedApiTeams, ...extraTeams].slice(0, 48);
-
-    console.log(`Loaded ${finalTeams.length} teams (API: ${mappedApiTeams.length}, Extra: ${finalTeams.length - mappedApiTeams.length})`);
-    return finalTeams;
+    console.log(`Loaded ${teams.length} teams from API`);
+    return teams;
   } catch (error) {
     console.error("Failed to fetch from API, falling back to local data:", error);
-    return ALL_TEAMS_48;
+    return ALL_TEAMS_48.slice(0, 32);
   }
 }
 
@@ -117,7 +115,7 @@ function shuffle(array) {
 
 function createGroups(teams) {
   const shuffled = shuffle(teams);
-  const groupNames = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
+  const groupNames = ["A", "B", "C", "D", "E", "F", "G", "H"];
   const groups = {};
   groupNames.forEach((name, i) => {
     groups[name] = shuffled.slice(i * 4, i * 4 + 4);
@@ -138,10 +136,6 @@ function simulateMatch(teamA, teamB) {
 function playGroupStage(groups) {
   const results = {};
   Object.entries(groups).forEach(([groupName, teams]) => {
-    const matches = [];
-    // Rodada 1: 1x2, 3x4
-    // Rodada 2: 1x3, 2x4
-    // Rodada 3: 1x4, 2x3
     const rounds = [
       [simulateMatch(teams[0], teams[1]), simulateMatch(teams[2], teams[3])],
       [simulateMatch(teams[0], teams[2]), simulateMatch(teams[1], teams[3])],
@@ -211,67 +205,43 @@ function simulateKnockoutMatch(teamA, teamB) {
   return { teamA, teamB, goalsA, goalsB, penaltyA, penaltyB, winner, stadium: getRandomStadium() };
 }
 
-function buildBracket32(standings) {
-  // Coletar 1º e 2º lugares (24 times)
-  const automaticQualifiers = [];
-  const thirdPlaceCandidates = [];
-
-  Object.entries(standings).forEach(([groupName, table]) => {
-    automaticQualifiers.push(table[0].team); // 1º
-    automaticQualifiers.push(table[1].team); // 2º
-    thirdPlaceCandidates.push(table[2]);     // 3º (com os dados de pts, saldo para critério)
-  });
-
-  // Ordenar terceiros colocados para pegar os 8 melhores
-  const best8Thirds = thirdPlaceCandidates
-    .sort((a, b) => {
-      if (b.points !== a.points) return b.points - a.points;
-      if (b.goalDiff !== a.goalDiff) return b.goalDiff - a.goalDiff;
-      if (b.goalsFor !== a.goalsFor) return b.goalsFor - a.goalsFor;
-      return Math.random() - 0.5;
-    })
-    .slice(0, 8)
-    .map(entry => entry.team);
-
-  // Total 32 times
-  const all32 = [...automaticQualifiers, ...best8Thirds];
-  const shuffled32 = shuffle(all32);
-
-  // Criar 16 confrontos iniciais
-  const matches = [];
-  for (let i = 0; i < 32; i += 2) {
-    matches.push({ teamA: shuffled32[i], teamB: shuffled32[i + 1] });
-  }
-  return matches;
+// Chaveamento conforme Figura 1 do enunciado:
+// Esquerda: 1A vs 2B, 1C vs 2D, 1E vs 2F, 1G vs 2H
+// Direita:  1B vs 2A, 1D vs 2C, 1F vs 2E, 1H vs 2G
+function buildBracket16(standings) {
+  const g = (group, pos) => standings[group][pos].team;
+  return [
+    { teamA: g("A", 0), teamB: g("B", 1) },
+    { teamA: g("C", 0), teamB: g("D", 1) },
+    { teamA: g("E", 0), teamB: g("F", 1) },
+    { teamA: g("G", 0), teamB: g("H", 1) },
+    { teamA: g("B", 0), teamB: g("A", 1) },
+    { teamA: g("D", 0), teamB: g("C", 1) },
+    { teamA: g("F", 0), teamB: g("E", 1) },
+    { teamA: g("H", 0), teamB: g("G", 1) },
+  ];
 }
 
 function playKnockoutStage(standings) {
-  // Oitavas de final (32 equipes -> 16 partidas)
-  const bracket32 = buildBracket32(standings);
-  const roundOf32 = bracket32.map(m => simulateKnockoutMatch(m.teamA, m.teamB));
+  // Oitavas de final: 16 equipes → 8 partidas
+  const roundOf16 = buildBracket16(standings).map(m => simulateKnockoutMatch(m.teamA, m.teamB));
 
-  // Quartas de final (16 equipes -> 8 partidas)
-  const roundOf16 = [];
-  for (let i = 0; i < roundOf32.length; i += 2) {
-    roundOf16.push(simulateKnockoutMatch(roundOf32[i].winner, roundOf32[i + 1].winner));
-  }
-
-  // Quartas de final (8 equipes -> 4 partidas)
+  // Quartas de final: 8 equipes → 4 partidas
   const quarters = [];
   for (let i = 0; i < roundOf16.length; i += 2) {
     quarters.push(simulateKnockoutMatch(roundOf16[i].winner, roundOf16[i + 1].winner));
   }
 
-  // Semifinais (4 equipes -> 2 partidas)
+  // Semifinais: 4 equipes → 2 partidas
   const semis = [];
   for (let i = 0; i < quarters.length; i += 2) {
     semis.push(simulateKnockoutMatch(quarters[i].winner, quarters[i + 1].winner));
   }
 
-  // Final (2 equipes -> 1 partida)
+  // Final: 2 equipes → 1 partida
   const finalMatch = simulateKnockoutMatch(semis[0].winner, semis[1].winner);
 
-  return { roundOf32, roundOf16, quarters, semis, finalMatch };
+  return { roundOf16, quarters, semis, finalMatch };
 }
 
 async function postFinalResult(finalMatch) {
@@ -308,7 +278,7 @@ async function postFinalResult(finalMatch) {
 }
 
 
-const GroupStandings = ({ groupName, standings }) => (
+const GroupStandings = ({ groupName, standings, rounds }) => (
   <div className="group">
     <h3>Grupo {groupName}</h3>
     <table className="standings-table">
@@ -324,26 +294,38 @@ const GroupStandings = ({ groupName, standings }) => (
         {standings.map((row, i) => (
           <tr key={row.team.id} className={i < 2 ? 'qualified' : ''}>
             <td>{i + 1}</td>
-            <td>{row.team.name}</td>
+            <td>{row.team.flag} {row.team.name}</td>
             <td>{row.points}</td>
             <td>{row.goalDiff > 0 ? "+" : ""}{row.goalDiff}</td>
           </tr>
         ))}
       </tbody>
     </table>
+
+    <div className="group-matches">
+      {rounds.map((round, ri) => (
+        <div key={ri} className="round-block">
+          <span className="round-label">Rodada {ri + 1}</span>
+          {round.map((m, mi) => (
+            <div key={mi} className="group-match-row">
+              <span className={`gm-team ${m.goalsA > m.goalsB ? 'gm-winner' : ''}`}>{m.teamA.flag} {m.teamA.name}</span>
+              <span className="gm-score">{m.goalsA} x {m.goalsB}</span>
+              <span className={`gm-team gm-right ${m.goalsB > m.goalsA ? 'gm-winner' : ''}`}>{m.teamB.name} {m.teamB.flag}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
   </div>
 );
 
-const KnockoutPhase = ({ knockout }) => {
+const KnockoutPhase = ({ knockout, onWatchFinal }) => {
   if (!knockout) return null;
 
-
-  const left32 = knockout.roundOf32.slice(0, 8);
   const left16 = knockout.roundOf16.slice(0, 4);
   const left8 = knockout.quarters.slice(0, 2);
   const left4 = [knockout.semis[0]];
 
-  const right32 = knockout.roundOf32.slice(8, 16);
   const right16 = knockout.roundOf16.slice(4, 8);
   const right8 = knockout.quarters.slice(2, 4);
   const right4 = [knockout.semis[1]];
@@ -379,9 +361,6 @@ const KnockoutPhase = ({ knockout }) => {
     <div className="bracket-scroll-container">
       <div className="bracket-wrapper expanded">
         {/* Left Wing */}
-        <div className="bracket-col col-32">
-          {left32.map((m, i) => <MatchBox key={i} title="Fase de 32" match={m} />)}
-        </div>
         <div className="bracket-col col-16">
           {left16.map((m, i) => <MatchBox key={i} title="Oitavas" match={m} />)}
         </div>
@@ -400,6 +379,9 @@ const KnockoutPhase = ({ knockout }) => {
             <div className="champion-box">
               <div className="label-champ">CAMPEÃO DO MUNDO</div>
               <div className="champ-name">{finalMatch.winner.flag} {finalMatch.winner.name}</div>
+              {onWatchFinal && (
+                <button className="btn-watch-final" onClick={onWatchFinal}>▶ Assistir Final</button>
+              )}
             </div>
           )}
         </div>
@@ -414,9 +396,264 @@ const KnockoutPhase = ({ knockout }) => {
         <div className="bracket-col col-16">
           {right16.map((m, i) => <MatchBox key={i} title="Oitavas" match={m} />)}
         </div>
-        <div className="bracket-col col-32">
-          {right32.map((m, i) => <MatchBox key={i} title="Fase de 32" match={m} />)}
+      </div>
+    </div>
+  );
+};
+
+// ─── Penalty kick sequence generator ──────────────────────────────────────
+function generatePenaltyKicks(penA, penB, teamA, teamB) {
+  const aScored = Array(5).fill(false);
+  const bScored = Array(5).fill(false);
+  shuffle([0,1,2,3,4]).slice(0, Math.min(penA, 5)).forEach(i => aScored[i] = true);
+  shuffle([0,1,2,3,4]).slice(0, Math.min(penB, 5)).forEach(i => bScored[i] = true);
+  const kicks = [];
+  for (let i = 0; i < 5; i++) {
+    kicks.push({ team: 'A', teamObj: teamA, round: i + 1, scored: aScored[i] });
+    kicks.push({ team: 'B', teamObj: teamB, round: i + 1, scored: bScored[i] });
+  }
+  return kicks;
+}
+
+// ─── Final Live Modal ──────────────────────────────────────────────────────
+const FinalLiveModal = ({ finalMatch, onClose }) => {
+  const [phase, setPhase] = useState('intro');
+  const [minute, setMinute] = useState(0);
+  const [scoreA, setScoreA] = useState(0);
+  const [scoreB, setScoreB] = useState(0);
+  const [feedEvents, setFeedEvents] = useState([]);
+  const [goalFlash, setGoalFlash] = useState(null);
+  const [penKickIndex, setPenKickIndex] = useState(0);
+  const [champion, setChampion] = useState(null);
+  const timerRef = useRef(null);
+  const goalTimeline = useRef([]);
+
+  const isPenalty = finalMatch.penaltyA > 0 || finalMatch.penaltyB > 0;
+  const [penKicks] = useState(() =>
+    isPenalty ? generatePenaltyKicks(finalMatch.penaltyA, finalMatch.penaltyB, finalMatch.teamA, finalMatch.teamB) : []
+  );
+
+  // Build goal timeline on mount
+  useEffect(() => {
+    const used = new Set();
+    const uniqMin = (lo, hi) => {
+      let m;
+      do { m = lo + Math.floor(Math.random() * (hi - lo + 1)); } while (used.has(m));
+      used.add(m);
+      return m;
+    };
+    const goals = [];
+    for (let i = 0; i < finalMatch.goalsA; i++)
+      goals.push({ minute: uniqMin(3, 89), side: 'A', team: finalMatch.teamA });
+    for (let i = 0; i < finalMatch.goalsB; i++)
+      goals.push({ minute: uniqMin(3, 89), side: 'B', team: finalMatch.teamB });
+    goals.sort((a, b) => a.minute - b.minute);
+    goalTimeline.current = goals;
+
+    const t = setTimeout(() => setPhase('playing'), 1800);
+    return () => clearTimeout(t);
+  }, []);
+
+  // Match clock
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    timerRef.current = setInterval(() => {
+      setMinute(prev => {
+        const next = prev + 1;
+        goalTimeline.current.filter(g => g.minute === next).forEach(g => {
+          if (g.side === 'A') setScoreA(s => s + 1);
+          else setScoreB(s => s + 1);
+          setFeedEvents(f => [{ ...g, key: Math.random() }, ...f].slice(0, 6));
+          setGoalFlash({ ...g, flashKey: Date.now() });
+          setTimeout(() => setGoalFlash(null), 2500);
+        });
+        if (next === 45) {
+          clearInterval(timerRef.current);
+          setPhase('halftime');
+          setTimeout(() => setPhase('playing'), 3000);
+          return 45;
+        }
+        if (next >= 90) {
+          clearInterval(timerRef.current);
+          setPhase(isPenalty ? 'penalties' : 'done');
+          if (!isPenalty) setChampion(finalMatch.winner);
+          return 90;
+        }
+        return next;
+      });
+    }, 75);
+    return () => clearInterval(timerRef.current);
+  }, [phase]);
+
+  // Penalty animation
+  useEffect(() => {
+    if (phase !== 'penalties') return;
+    let idx = 0;
+    const iv = setInterval(() => {
+      idx++;
+      setPenKickIndex(idx);
+      if (idx >= penKicks.length) {
+        clearInterval(iv);
+        setTimeout(() => { setChampion(finalMatch.winner); setPhase('done'); }, 800);
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [phase]);
+
+  const skipToEnd = () => {
+    clearInterval(timerRef.current);
+    setScoreA(finalMatch.goalsA);
+    setScoreB(finalMatch.goalsB);
+    setMinute(90);
+    setPenKickIndex(penKicks.length);
+    setChampion(finalMatch.winner);
+    setPhase('done');
+  };
+
+  const aKicksShown = penKicks.filter(k => k.team === 'A').slice(0, Math.ceil(penKickIndex / 2));
+  const bKicksShown = penKicks.filter(k => k.team === 'B').slice(0, Math.floor(penKickIndex / 2));
+  const penAGoals = aKicksShown.filter(k => k.scored).length;
+  const penBGoals = bKicksShown.filter(k => k.scored).length;
+
+  const phaseLabel = {
+    intro:      '⏳ Carregando...',
+    playing:    minute < 45 ? '🔴 1º TEMPO' : '🔴 2º TEMPO',
+    halftime:   '⏸ INTERVALO',
+    penalties:  '⚡ DISPUTA DE PÊNALTIS',
+    done:       '🏁 FIM DE JOGO',
+  }[phase] || '';
+
+  return (
+    <div className="flm-overlay">
+      <div className="flm-modal">
+
+        {/* Top bar */}
+        <div className="flm-top-bar">
+          <span className="flm-phase-badge">{phaseLabel}</span>
+          <span className="flm-stadium-name">📍 {finalMatch.stadium?.name}</span>
         </div>
+
+        {/* Scoreboard */}
+        <div className="flm-board">
+          <div className="flm-club">
+            <div className="flm-big-flag">{finalMatch.teamA.flag}</div>
+            <div className="flm-club-name">{finalMatch.teamA.name}</div>
+          </div>
+          <div className="flm-center-board">
+            <div className="flm-score-nums">
+              <span className={`flm-num ${scoreA > scoreB ? 'leading' : ''}`}>{scoreA}</span>
+              <span className="flm-colon">:</span>
+              <span className={`flm-num ${scoreB > scoreA ? 'leading' : ''}`}>{scoreB}</span>
+            </div>
+            {isPenalty && (phase === 'penalties' || phase === 'done') && (
+              <div className="flm-pen-scoreline">Pên: {penAGoals} – {penBGoals}</div>
+            )}
+            <div className="flm-clock-display">
+              {phase === 'halftime' ? "45'" : (phase === 'done' || phase === 'penalties') ? "90'" : `${minute}'`}
+            </div>
+          </div>
+          <div className="flm-club">
+            <div className="flm-big-flag">{finalMatch.teamB.flag}</div>
+            <div className="flm-club-name">{finalMatch.teamB.name}</div>
+          </div>
+        </div>
+
+        {/* Goal flash */}
+        {goalFlash && (
+          <div className="flm-goal-flash" key={goalFlash.flashKey}>
+            <div className="flm-goal-ball">⚽</div>
+            <div className="flm-goal-word">GOOOOOL!</div>
+            <div className="flm-goal-scorer">{goalFlash.team.name}</div>
+          </div>
+        )}
+
+        {/* Animated pitch with players */}
+        {(phase === 'playing' || phase === 'intro') && !goalFlash && (
+          <div className="flm-playing-area">
+            <div className="flm-pitch">
+              <div className="flm-pitch-inner">
+                <div className="flm-midline"></div>
+                <div className="flm-center-circle"></div>
+                <div className="flm-penalty-box left-box"></div>
+                <div className="flm-penalty-box right-box"></div>
+                <div className="flm-goal left-goal"></div>
+                <div className="flm-goal right-goal"></div>
+                {[1,2,3,4,5].map(n => <div key={`a${n}`} className={`flm-player team-a pa${n}`}></div>)}
+                {[1,2,3,4,5].map(n => <div key={`b${n}`} className={`flm-player team-b pb${n}`}></div>)}
+              </div>
+              <div className="flm-ball-anim">⚽</div>
+              <div className="flm-pitch-legend">
+                <span className="legend-a">{finalMatch.teamA.name}</span>
+                <span className="legend-b">{finalMatch.teamB.name}</span>
+              </div>
+            </div>
+            {feedEvents.length > 0 && (
+              <div className="flm-feed-side">
+                <div className="flm-feed-title">Gols</div>
+                {feedEvents.map((e, i) => (
+                  <div key={i} className="flm-feed-row">
+                    <span className="flm-feed-min">{e.minute}'</span>
+                    <span className="flm-feed-team">{e.team.name}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Halftime message */}
+        {phase === 'halftime' && (
+          <div className="flm-halftime-msg">
+            <div className="flm-halftime-icon">⏸</div>
+            <div>Intervalo</div>
+            <small>Segundo tempo em instantes...</small>
+          </div>
+        )}
+
+        {/* Penalties grid */}
+        {(phase === 'penalties' || (phase === 'done' && isPenalty && !champion)) && (
+          <div className="flm-pen-grid">
+            <div className="flm-pen-side">
+              <div className="flm-pen-team-label">{finalMatch.teamA.flag}</div>
+              <div className="flm-pen-kicks">
+                {aKicksShown.map((k, i) => (
+                  <span key={i} className={`flm-pen-dot ${k.scored ? 'in' : 'out'}`}>{k.scored ? '⚽' : '❌'}</span>
+                ))}
+              </div>
+            </div>
+            <div className="flm-pen-vs">Cobranças</div>
+            <div className="flm-pen-side right">
+              <div className="flm-pen-team-label">{finalMatch.teamB.flag}</div>
+              <div className="flm-pen-kicks">
+                {bKicksShown.map((k, i) => (
+                  <span key={i} className={`flm-pen-dot ${k.scored ? 'in' : 'out'}`}>{k.scored ? '⚽' : '❌'}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+
+        {/* Champion reveal */}
+        {phase === 'done' && champion && (
+          <div className="flm-champion">
+            <div className="flm-confetti-wrap">
+              {Array.from({ length: 24 }).map((_, i) => (
+                <div key={i} className={`conf cp${i % 8}`} style={{ left: `${(i * 4.3) % 98}%`, animationDelay: `${(i * 0.15) % 2}s` }}></div>
+              ))}
+            </div>
+            <img src="assets/images/trophy.png" className="flm-champ-trophy-img" alt="Troféu" />
+            <div className="flm-champ-flag-big">{champion.flag}</div>
+            <div className="flm-champ-label">CAMPEÃO DO MUNDO 2026</div>
+            <div className="flm-champ-name-big">{champion.name}</div>
+            <button className="flm-see-bracket" onClick={onClose}>Ver Chaveamento Completo →</button>
+          </div>
+        )}
+
+        {/* Skip button */}
+        {phase !== 'done' && (
+          <button className="flm-skip" onClick={skipToEnd}>Avançar →</button>
+        )}
       </div>
     </div>
   );
@@ -556,8 +793,10 @@ const InteractiveHero = ({ onStart }) => {
 
 const App = () => {
   const [simulationState, setSimulationState] = useState(null);
+  const [showLiveFinal, setShowLiveFinal] = useState(false);
 
   const handleStart = async () => {
+    setShowLiveFinal(false);
     try {
       const teams = await fetchTeams();
       const groups = createGroups(teams);
@@ -565,17 +804,10 @@ const App = () => {
       const standings = calculateStandings(groups, groupResults);
       const knockout = playKnockoutStage(standings);
 
-      setSimulationState({
-        groups,
-        groupResults,
-        standings,
-        knockout
-      });
+      setSimulationState({ groups, groupResults, standings, knockout });
 
-      console.log("Enviando resultado da final para API geopostenergy...");
       const apiResponse = await postFinalResult(knockout.finalMatch);
-      console.log("Resposta da API (Campeão Registrado!):", apiResponse);
-
+      console.log("Campeão Registrado:", apiResponse);
     } catch (e) {
       console.error(e);
       alert("Falha ao simular. Verifique o log.");
@@ -584,24 +816,30 @@ const App = () => {
 
   return (
     <div className="app-container">
+      {showLiveFinal && simulationState && (
+        <FinalLiveModal
+          finalMatch={simulationState.knockout.finalMatch}
+          onClose={() => setShowLiveFinal(false)}
+        />
+      )}
+
       {!simulationState ? (
         <InteractiveHero onStart={handleStart} />
       ) : (
         <>
           <header className="compact-header">
             <h2>Simulator 2026</h2>
-            <button id="btn-start" onClick={handleStart}>
-              Rodar Nova Simulação
-            </button>
+            <button id="btn-start" onClick={handleStart}>Rodar Nova Simulação</button>
           </header>
 
           <main>
-            {/* Symmetric Bracket occupies main view */}
             <section>
-              <KnockoutPhase knockout={simulationState.knockout} />
+              <KnockoutPhase
+                knockout={simulationState.knockout}
+                onWatchFinal={() => setShowLiveFinal(true)}
+              />
             </section>
 
-            {/* Group tables relegated to a compact grid below */}
             <section>
               <div className="groups-container">
                 {Object.keys(simulationState.groups).map(groupName => (
@@ -609,6 +847,7 @@ const App = () => {
                     key={groupName}
                     groupName={groupName}
                     standings={simulationState.standings[groupName]}
+                    rounds={simulationState.groupResults[groupName]}
                   />
                 ))}
               </div>

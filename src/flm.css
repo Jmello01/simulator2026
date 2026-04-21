@@ -1,0 +1,598 @@
+/* ══════════════════════════════════════════════════════════
+   FINAL AO VIVO — Modal
+══════════════════════════════════════════════════════════ */
+.flm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.96);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(10px);
+}
+
+.flm-modal {
+  position: relative;
+  width: 92%;
+  max-width: 820px;
+  max-height: 94vh;
+  overflow-y: auto;
+  background: linear-gradient(160deg, #080f24 0%, #120826 60%, #0b1a10 100%);
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  border-radius: 20px;
+  padding: 22px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow:
+    0 0 0 1px rgba(255,215,0,0.08),
+    0 0 50px rgba(255, 215, 0, 0.1),
+    0 0 100px rgba(13, 202, 240, 0.08);
+}
+
+/* ── Top bar ── */
+.flm-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.flm-phase-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ff3a3a;
+  background: rgba(255, 58, 58, 0.12);
+  border: 1px solid rgba(255, 58, 58, 0.35);
+  padding: 4px 14px;
+  border-radius: 20px;
+  animation: live-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes live-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.45; }
+}
+
+.flm-stadium-name {
+  font-size: 0.68rem;
+  color: #0dcaf0;
+  opacity: 0.7;
+}
+
+/* ── Scoreboard ── */
+.flm-board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 14px;
+  padding: 18px 20px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.flm-club {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.flm-big-flag {
+  font-size: 3.2rem;
+  line-height: 1;
+}
+
+.flm-club-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ccc;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.flm-center-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.flm-score-nums {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flm-num {
+  font-size: 3.2rem;
+  font-weight: 900;
+  color: #ccc;
+  min-width: 52px;
+  text-align: center;
+  line-height: 1;
+  transition: color 0.35s, transform 0.35s;
+}
+
+.flm-num.leading {
+  color: #ffd700;
+  transform: scale(1.12);
+  text-shadow: 0 0 16px rgba(255,215,0,0.5);
+}
+
+.flm-colon {
+  font-size: 2.4rem;
+  color: rgba(255,255,255,0.2);
+  font-weight: 300;
+  line-height: 1;
+}
+
+.flm-pen-scoreline {
+  font-size: 0.72rem;
+  color: #ffa07a;
+  letter-spacing: 1px;
+}
+
+.flm-clock-display {
+  font-size: 0.85rem;
+  color: #0dcaf0;
+  font-weight: bold;
+  background: rgba(13, 202, 240, 0.08);
+  padding: 3px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(13, 202, 240, 0.25);
+  min-width: 52px;
+  text-align: center;
+}
+
+/* ── Goal Flash ── */
+.flm-goal-flash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px;
+  background: radial-gradient(ellipse at center, rgba(255,215,0,0.18) 0%, transparent 70%);
+  border: 1px solid rgba(255,215,0,0.35);
+  border-radius: 14px;
+  animation: goal-pop 0.3s ease-out;
+}
+
+@keyframes goal-pop {
+  0%   { transform: scale(0.65); opacity: 0; }
+  60%  { transform: scale(1.07); }
+  100% { transform: scale(1);    opacity: 1; }
+}
+
+.flm-goal-ball  { font-size: 2.2rem; }
+
+.flm-goal-word  {
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #ffd700;
+  text-shadow: 0 0 22px rgba(255,215,0,0.9);
+  letter-spacing: 5px;
+  text-transform: uppercase;
+}
+
+.flm-goal-scorer {
+  font-size: 1rem;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* ── Playing area (pitch + feed side by side) ── */
+.flm-playing-area {
+  display: flex;
+  gap: 14px;
+  align-items: stretch;
+}
+
+/* ── Pitch ── */
+.flm-pitch {
+  flex: 1;
+  position: relative;
+  height: 160px;
+  background: linear-gradient(180deg, #155c25 0%, #0d3d18 50%, #155c25 100%);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: inset 0 0 30px rgba(0,0,0,0.4);
+}
+
+.flm-pitch-inner {
+  position: absolute;
+  inset: 0;
+}
+
+/* Field lines */
+.flm-midline {
+  position: absolute;
+  top: 6%; bottom: 6%;
+  left: 50%; width: 1px;
+  background: rgba(255,255,255,0.2);
+}
+
+.flm-center-circle {
+  position: absolute;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.2);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.flm-penalty-box {
+  position: absolute;
+  width: 14%;
+  height: 55%;
+  top: 22.5%;
+  border: 1px solid rgba(255,255,255,0.18);
+}
+
+.flm-penalty-box.left-box  { left: 0; border-left: none; }
+.flm-penalty-box.right-box { right: 0; border-right: none; }
+
+.flm-goal {
+  position: absolute;
+  width: 7px; height: 40px;
+  top: 50%; transform: translateY(-50%);
+  background: rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 2px;
+}
+
+.flm-goal.left-goal  { left: 3px; }
+.flm-goal.right-goal { right: 3px; }
+
+/* Ball */
+.flm-ball-anim {
+  position: absolute;
+  font-size: 1.3rem;
+  animation: ball-move 2.1s ease-in-out infinite;
+  z-index: 3;
+}
+
+@keyframes ball-move {
+  0%   { left: 18%; top: 42%; }
+  20%  { left: 38%; top: 18%; }
+  40%  { left: 60%; top: 55%; }
+  65%  { left: 75%; top: 25%; }
+  80%  { left: 50%; top: 60%; }
+  100% { left: 18%; top: 42%; }
+}
+
+/* ── Players ── */
+.flm-player {
+  position: absolute;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.6);
+  z-index: 2;
+}
+
+.flm-player.team-a {
+  background: #0dcaf0;
+  box-shadow: 0 0 7px rgba(13, 202, 240, 0.8);
+}
+
+.flm-player.team-b {
+  background: #d63384;
+  box-shadow: 0 0 7px rgba(214, 51, 132, 0.8);
+}
+
+/* Team A paths — attacking left→right */
+.pa1 { animation: pa1 3.4s ease-in-out infinite; }
+.pa2 { animation: pa2 3.0s ease-in-out infinite 0.4s; }
+.pa3 { animation: pa3 3.7s ease-in-out infinite 0.2s; }
+.pa4 { animation: pa4 2.6s ease-in-out infinite 0.7s; }
+.pa5 { animation: pa5 2.4s ease-in-out infinite 1.0s; }
+
+@keyframes pa1 {   /* GK */
+  0%,100% { left:  5%; top: 42%; }
+  40%     { left:  7%; top: 60%; }
+  70%     { left:  5%; top: 25%; }
+}
+@keyframes pa2 {   /* DEF */
+  0%,100% { left: 20%; top: 25%; }
+  33%     { left: 26%; top: 48%; }
+  66%     { left: 18%; top: 65%; }
+}
+@keyframes pa3 {   /* DEF */
+  0%,100% { left: 22%; top: 68%; }
+  35%     { left: 28%; top: 50%; }
+  70%     { left: 20%; top: 28%; }
+}
+@keyframes pa4 {   /* MID */
+  0%,100% { left: 40%; top: 38%; }
+  25%     { left: 55%; top: 18%; }
+  55%     { left: 46%; top: 58%; }
+  80%     { left: 35%; top: 68%; }
+}
+@keyframes pa5 {   /* FWD */
+  0%,100% { left: 62%; top: 45%; }
+  20%     { left: 72%; top: 22%; }
+  55%     { left: 68%; top: 65%; }
+  80%     { left: 55%; top: 38%; }
+}
+
+/* Team B paths — attacking right→left */
+.pb1 { animation: pb1 3.2s ease-in-out infinite 0.3s; }
+.pb2 { animation: pb2 3.1s ease-in-out infinite 0.5s; }
+.pb3 { animation: pb3 3.6s ease-in-out infinite 0.1s; }
+.pb4 { animation: pb4 2.7s ease-in-out infinite 0.9s; }
+.pb5 { animation: pb5 2.5s ease-in-out infinite 0.6s; }
+
+@keyframes pb1 {   /* GK */
+  0%,100% { left: 88%; top: 45%; }
+  35%     { left: 89%; top: 28%; }
+  65%     { left: 87%; top: 62%; }
+}
+@keyframes pb2 {   /* DEF */
+  0%,100% { left: 73%; top: 28%; }
+  30%     { left: 70%; top: 52%; }
+  65%     { left: 75%; top: 68%; }
+}
+@keyframes pb3 {   /* DEF */
+  0%,100% { left: 75%; top: 68%; }
+  40%     { left: 72%; top: 46%; }
+  70%     { left: 77%; top: 26%; }
+}
+@keyframes pb4 {   /* MID */
+  0%,100% { left: 56%; top: 58%; }
+  25%     { left: 46%; top: 72%; }
+  55%     { left: 60%; top: 35%; }
+  80%     { left: 66%; top: 20%; }
+}
+@keyframes pb5 {   /* FWD */
+  0%,100% { left: 36%; top: 52%; }
+  20%     { left: 28%; top: 28%; }
+  55%     { left: 33%; top: 70%; }
+  80%     { left: 46%; top: 48%; }
+}
+
+/* Pitch legend */
+.flm-pitch-legend {
+  position: absolute;
+  bottom: 5px;
+  left: 0; right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 10px;
+  pointer-events: none;
+}
+
+.legend-a, .legend-b {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.legend-a { color: #0dcaf0; }
+.legend-b { color: #d63384; }
+
+/* ── Feed side panel ── */
+.flm-feed-side {
+  width: 150px;
+  flex-shrink: 0;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.flm-feed-title {
+  font-size: 0.65rem;
+  color: #ffd700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(255,215,0,0.2);
+}
+
+.flm-feed-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  padding: 3px 4px;
+  border-left: 2px solid #ffd700;
+  padding-left: 6px;
+}
+
+.flm-feed-min  { color: #ffd700; font-weight: bold; min-width: 24px; font-size: 0.7rem; }
+.flm-feed-team { color: #ccc; }
+
+/* ── Halftime ── */
+.flm-halftime-msg {
+  text-align: center;
+  padding: 20px 10px;
+  color: #999;
+  font-size: 1rem;
+}
+
+.flm-halftime-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.flm-halftime-msg small {
+  display: block;
+  font-size: 0.75rem;
+  color: #555;
+  margin-top: 6px;
+}
+
+/* ── Penalties ── */
+.flm-pen-grid {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(0,0,0,0.25);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.flm-pen-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.flm-pen-team-label { font-size: 1.8rem; line-height: 1; }
+
+.flm-pen-kicks {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.flm-pen-dot {
+  font-size: 1.3rem;
+  animation: kick-appear 0.3s ease-out;
+}
+
+@keyframes kick-appear {
+  from { transform: scale(0); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+.flm-pen-vs {
+  font-size: 0.6rem;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding-top: 28px;
+  flex-shrink: 0;
+}
+
+/* ── Champion reveal ── */
+.flm-champion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 16px 20px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.flm-confetti-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.conf {
+  position: absolute;
+  top: -12px;
+  width: 8px; height: 14px;
+  border-radius: 2px;
+  animation: conf-fall 2.5s ease-in infinite;
+}
+
+@keyframes conf-fall {
+  0%   { top: -12px; transform: rotate(0deg) translateX(0); opacity: 1; }
+  100% { top: 110%;  transform: rotate(720deg) translateX(40px); opacity: 0; }
+}
+
+.cp0 { background: #ffd700; animation-duration: 2.1s; }
+.cp1 { background: #0dcaf0; animation-duration: 2.6s; }
+.cp2 { background: #ff4444; animation-duration: 1.9s; }
+.cp3 { background: #4ade80; animation-duration: 2.3s; }
+.cp4 { background: #d63384; animation-duration: 2.8s; }
+.cp5 { background: #fff;    animation-duration: 2.0s; }
+.cp6 { background: #ffa500; animation-duration: 2.4s; }
+.cp7 { background: #9b59b6; animation-duration: 2.2s; }
+
+/* Trophy image */
+.flm-champ-trophy-img {
+  width: 110px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 20px rgba(255,215,0,0.7));
+  animation: trophy-entrance 1s ease-out;
+}
+
+@keyframes trophy-entrance {
+  from { transform: scale(0.4) rotate(-15deg); opacity: 0; }
+  60%  { transform: scale(1.08) rotate(3deg); }
+  to   { transform: scale(1) rotate(0deg);    opacity: 1; }
+}
+
+.flm-champ-flag-big { font-size: 3.6rem; line-height: 1; }
+
+.flm-champ-label {
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #ffd700;
+  opacity: 0.85;
+}
+
+.flm-champ-name-big {
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(255,215,0,0.5);
+}
+
+.flm-see-bracket {
+  margin-top: 10px;
+  padding: 11px 30px;
+  background: linear-gradient(90deg, #0dcaf0, #d63384);
+  color: #fff;
+  border: none;
+  border-radius: 26px;
+  font-size: 0.88rem;
+  font-weight: bold;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.flm-see-bracket:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 20px rgba(13,202,240,0.45);
+}
+
+/* ── Skip button ── */
+.flm-skip {
+  align-self: flex-end;
+  padding: 5px 14px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.35);
+  border-radius: 15px;
+  font-size: 0.68rem;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.flm-skip:hover {
+  color: #fff;
+  border-color: rgba(255,255,255,0.45);
+}
