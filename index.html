@@ -18,7 +18,18 @@
   <!-- Contêiner raiz onde o React injetará os componentes -->
   <div id="root"></div>
 
-  <!-- Nosso script em React, perceba o type="text/babel" -->
-  <script type="text/babel" src="src/app.js"></script>
+  <!-- Refactored modular scripts — load order matters (globals first) -->
+  <script type="text/babel" src="src/data/constants.js"></script>
+  <script type="text/babel" src="src/services/ApiService.js"></script>
+  <script type="text/babel" src="src/services/SimulationEngine.js"></script>
+  <script type="text/babel" src="src/services/HistoryService.js"></script>
+  <script type="text/babel" src="src/services/StatsService.js"></script>
+  <script type="text/babel" src="src/components/LoadingScreen.js"></script>
+  <script type="text/babel" src="src/components/GroupStandings.js"></script>
+  <script type="text/babel" src="src/components/KnockoutPhase.js"></script>
+  <script type="text/babel" src="src/components/FinalLiveModal.js"></script>
+  <script type="text/babel" src="src/components/TournamentStats.js"></script>
+  <script type="text/babel" src="src/components/InteractiveHero.js"></script>
+  <script type="text/babel" src="src/App.js"></script>
 </body>
 </html>
